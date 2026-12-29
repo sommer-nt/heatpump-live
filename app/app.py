@@ -17,13 +17,32 @@ CARD_JS = open(os.path.join(os.path.dirname(__file__), "static", "wp-anlage-card
 st.markdown("""
 <style>
 #MainMenu, header [data-testid="stToolbar"], footer {visibility:hidden}
-.block-container{padding-top:1.2rem;max-width:1400px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:.4rem 0 1rem}
-.k{background:#16212b;border:1px solid #26343f;border-radius:12px;padding:10px 14px}
-.k b{display:block;font-size:26px;font-weight:700;line-height:1.2;color:#e6edf3}
-.k span{font-size:13px;color:#93a4b4}
-.find{background:#16212b;border:1px solid #26343f;border-left:5px solid #ff7043;border-radius:12px;padding:12px 16px;margin:.4rem 0 1rem}
-.find b{font-size:19px;color:#e6edf3}.find p{margin:.3rem 0 0;color:#b9c7d3}
+header[data-testid="stHeader"]{background:transparent;height:0}
+.block-container{padding:1.4rem 1.2rem 3rem;max-width:1320px}
+:root{--mut:rgba(127,140,155,.95);--line:rgba(127,140,155,.22);--tile:rgba(127,140,155,.07)}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:.2rem 0 1rem}
+.hero h1{font-size:clamp(1.45rem,4.6vw,2.1rem);font-weight:750;letter-spacing:-.02em;margin:0;padding:0;line-height:1.15}
+.hero p{margin:.25rem 0 0;color:var(--mut);font-size:.9rem}
+.live{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);font-size:.82rem;color:var(--mut);white-space:nowrap}
+.live i{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:pl 2s infinite}
+@keyframes pl{0%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}70%{box-shadow:0 0 0 9px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:.2rem 0 .6rem}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.block-container{padding:1rem .7rem 2rem}}
+.k{position:relative;background:var(--tile);border:1px solid var(--line);border-radius:16px;padding:12px 14px 12px 16px;overflow:hidden}
+.k:before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:3px;background:var(--c,#94a3b8)}
+.k span{display:block;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);font-weight:600}
+.k b{display:block;font-size:clamp(1.2rem,3.6vw,1.6rem);font-weight:700;line-height:1.25;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stamp{color:var(--mut);font-size:.8rem;margin:0 0 .6rem}
+.find{background:var(--tile);border:1px solid var(--line);border-left:4px solid #f97316;border-radius:16px;padding:14px 18px;margin:.4rem 0 1rem}
+.find b{font-size:1.05rem}.find p{margin:.35rem 0 0;color:var(--mut)}
+div[data-testid="stTabs"] [role="tablist"]{gap:4px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+div[data-testid="stTabs"] [role="tab"]{padding:8px 14px;border-radius:10px 10px 0 0;font-weight:600}
+div[data-testid="stTabs"] [role="tab"] p{font-size:.95rem}
+iframe{border:0}
+@media (max-width:560px){.hero{gap:8px}.hero p{font-size:.82rem}.live{padding:4px 10px;font-size:.75rem}
+ div[data-testid="stTabs"] [role="tab"]{padding:8px 10px} div[data-testid="stTabs"] [role="tab"] p{font-size:.9rem}
+ [data-testid="stButtonGroup"] button{padding:4px 10px;min-height:2rem} [data-testid="stButtonGroup"] button p{font-size:.85rem}}
 </style>""", unsafe_allow_html=True)
 
 
@@ -73,11 +92,20 @@ def card_html(tag, states, daily_payload, height_css):
     """Bettet eine der Lovelace-Karten (wp-anlage/wp-strom/wp-waerme) mit Daten ein."""
     data = json.dumps({"states": states, "daily": daily_payload}).replace("<", "\\u003c")
     return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>
-:root{{--primary-text-color:#e6edf3;--secondary-text-color:#93a4b4;--divider-color:#26343f;--primary-color:#29b6f6;
---secondary-background-color:#1c2934;--card-background-color:#16212b;--disabled-text-color:#6b7b8a;color-scheme:dark}}
-body{{margin:0;background:transparent;color:var(--primary-text-color);font-family:Inter,system-ui,sans-serif}}
-ha-card{{display:block;background:#16212b;border:1px solid #26343f;border-radius:14px;overflow:hidden}} ha-icon{{display:none}}
+:root{{--primary-text-color:#e6edf3;--secondary-text-color:#93a4b4;--divider-color:#2a3744;--primary-color:#38bdf8;
+--secondary-background-color:#1b2531;--card-background-color:#141c25;--disabled-text-color:#6b7b8a;--line:#25313d;color-scheme:dark}}
+html.light{{--primary-text-color:#0f1b26;--secondary-text-color:#5b6b7b;--divider-color:#d5dde6;--primary-color:#0284c7;
+--secondary-background-color:#f1f4f8;--card-background-color:#ffffff;--disabled-text-color:#9aa7b4;--line:#dfe5ec;color-scheme:light}}
+html,body{{margin:0;background:transparent;overflow:hidden}}
+body{{color:var(--primary-text-color);font-family:"Source Sans Pro","Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;padding:1px}}
+ha-card{{display:block;background:var(--card-background-color);border:1px solid var(--line);border-radius:16px;overflow:hidden}}
+html.light ha-card{{box-shadow:0 1px 2px rgba(15,27,38,.05),0 4px 14px rgba(15,27,38,.05)}} ha-icon{{display:none}}
 </style></head><body><{tag} id="c"></{tag}>
+<script>
+(function(){{const r=document.documentElement;function lum(c){{const m=(c||"").match(/\\d+(\\.\\d+)?/g);if(!m)return null;return (0.299*m[0]+0.587*m[1]+0.114*m[2])/255}}
+function sync(){{let l=null;try{{const app=parent.document.querySelector(".stApp");if(app)l=lum(getComputedStyle(app).backgroundColor)}}catch(e){{}}
+if(l===null)l=matchMedia("(prefers-color-scheme: light)").matches?1:0;r.classList.toggle("light",l>0.5)}}sync();setInterval(sync,800)}})();
+</script>
 <script>customElements.define("ha-card",class extends HTMLElement{{}});customElements.define("ha-icon",class extends HTMLElement{{}});window.customCards=[];</script>
 <script>{CARD_JS}</script>
 <script>
@@ -91,7 +119,12 @@ async function callWS(msg){{
   }}
   return out;
 }}
-const c=document.getElementById("c");c.setConfig({{}});c.hass={{states:DATA.states,callWS}};
+const c=document.getElementById("c");c.setConfig({{}});
+function draw(){{c.hass={{states:DATA.states,callWS}};
+  const root=c.shadowRoot, svg=root&&root.querySelector('svg[viewBox="0 0 1000 560"]');
+  if(svg&&innerWidth<720){{const s2=svg.cloneNode(true);svg.setAttribute("viewBox","8 14 660 512");s2.setAttribute("viewBox","684 14 312 502");
+    s2.style.marginTop="10px";svg.parentNode.appendChild(s2);}}}}
+draw();let lw=innerWidth;addEventListener("resize",()=>{{if((innerWidth<720)!==(lw<720)){{lw=innerWidth;draw();}}}});
 </script></body></html>"""
 
 
@@ -142,8 +175,9 @@ def ww_runs(hours=72):
 
 
 # ------------------------------------------------------------------ Kopf
-st.markdown("## Wärmepumpe · Live & Historie")
-st.caption("Stiebel Eltron WPL 17 ACS classic · Integralspeicher HSBC 200 VM3 (WPM 3) · Fußbodenheizung · nur lesend")
+st.markdown('<div class="hero"><div><h1>Wärmepumpe · Live & Historie</h1>'
+            '<p>Stiebel Eltron WPL 17 ACS classic · HSBC 200 VM3 (WPM 3) · Fußbodenheizung</p></div>'
+            '<div class="live"><i></i>Live · nur lesend</div></div>', unsafe_allow_html=True)
 
 
 @st.fragment(run_every="30s")
@@ -152,21 +186,22 @@ def live_block():
     n = lambda i: (s.get(i) or {}).get("state")
     on = lambda i: n(i) == "on"
     mode = ("Warmwasser" if on(C.DHW_MODE) else "Heizen") if on(C.COMPRESSOR) else "Pause"
+    mc = {"Heizen": "#f97316", "Warmwasser": "#ef4444", "Pause": "#94a3b8"}[mode]
     k = [
-        (fmt(n("sensor.stiebel_eltron_isg_outdoor_temperature")) + " °C", "Außen"),
-        (mode, "Betrieb"),
-        (fmt(n("sensor.energiemeter_warmepumpe_total_active_power"), 0) + " W", "Leistung"),
-        (fmt(n("sensor.stiebel_eltron_isg_actual_temperature_hk_1")) + " / " + fmt(n("sensor.stiebel_eltron_isg_target_temperature_hk_1")) + " °C", "Puffer ist / soll"),
-        (fmt(n(C.WATER)) + " °C", "Warmwasser"),
-        (fmt(n("sensor.stiebel_eltron_isg_actual_temperature_fek")) + " °C", "FEK Flur EG"),
+        (fmt(n("sensor.stiebel_eltron_isg_outdoor_temperature")) + " °C", "Außen", "#3b82f6"),
+        (mode, "Betrieb", mc),
+        (fmt(n("sensor.energiemeter_warmepumpe_total_active_power"), 0) + " W", "Leistung", "#f59e0b"),
+        (fmt(n("sensor.stiebel_eltron_isg_actual_temperature_hk_1")) + " / " + fmt(n("sensor.stiebel_eltron_isg_target_temperature_hk_1")) + " °C", "Puffer ist / soll", "#06b6d4"),
+        (fmt(n(C.WATER)) + " °C", "Warmwasser", "#22c55e"),
+        (fmt(n("sensor.stiebel_eltron_isg_actual_temperature_fek")) + " °C", "FEK Flur EG", "#94a3b8"),
     ]
-    st.markdown('<div class="kpis">' + "".join(f'<div class="k"><b>{esc(v)}</b><span>{esc(l)}</span></div>' for v, l in k) + "</div>", unsafe_allow_html=True)
+    st.markdown('<div class="kpis">' + "".join(f'<div class="k" style="--c:{c}"><span>{esc(l)}</span><b>{esc(v)}</b></div>' for v, l, c in k) + "</div>", unsafe_allow_html=True)
     stamp = max((v.get("last_updated") or "" for v in s.values()), default="")
-    st.caption("Stand: " + (pd.Timestamp(stamp).tz_convert(C.TZ).strftime("%d.%m.%Y %H:%M:%S") if stamp else "–") + " · aktualisiert sich alle 30 s")
-    st.iframe(card_html("wp-anlage-card", s, {}, ""), height=690)
+    st.markdown('<div class="stamp">Stand ' + (pd.Timestamp(stamp).tz_convert(C.TZ).strftime("%d.%m.%Y, %H:%M:%S") if stamp else "–") + " · aktualisiert alle 30 s</div>", unsafe_allow_html=True)
+    st.iframe(card_html("wp-anlage-card", s, {}, ""), height="content")
 
 
-tab_a, tab_v, tab_w, tab_s, tab_e, tab_i = st.tabs(["Anlage", "Verlauf", "Warmwasser-Befund", "Strom", "Effizienz", "Steckbrief"])
+tab_a, tab_v, tab_w, tab_s, tab_e, tab_i = st.tabs(["Anlage", "Verlauf", "WW-Befund", "Strom", "Effizienz", "Steckbrief"])
 
 with tab_a:
     live_block()
@@ -179,7 +214,7 @@ with tab_v:
     else:
         h = get_daymean({"90 Tage": 90, "1 Jahr": 366, "Alles": 1825}[rng]); res = "Tagesmittel"
     fig = go.Figure()
-    for eid, name, color, ax in C.SERIES:
+    for eid, name, color, ax in sorted(C.SERIES, key=lambda s: s[3] != "p"):  # Leistung zuerst = im Hintergrund
         g = h[h.entity == eid].sort_values("time")
         if g.empty:
             continue
@@ -187,13 +222,13 @@ with tab_v:
         if ax == "p":
             fig.add_trace(go.Scatter(x=x, y=g["value"], name=name, yaxis="y2", fill="tozeroy", line=dict(width=0, color=color), fillcolor="rgba(255,179,0,.25)", hovertemplate="%{y:.0f} W"))
         else:
-            dash = "dash" if "target" in eid else None
+            dash = "dash" if "target" in eid else ("dot" if "esp8266" in eid else None)
             shape = "hv" if "target" in eid else "spline"
             fig.add_trace(go.Scatter(x=x, y=g["value"], name=name, line=dict(width=2, color=color, dash=dash, shape=shape), hovertemplate="%{y:.1f} °C"))
-    fig.update_layout(height=480, margin=dict(l=10, r=10, t=10, b=10), hovermode="x unified", template="plotly_dark",
-                      paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", legend=dict(orientation="h", y=-0.15),
+    fig.update_layout(height=500, margin=dict(l=10, r=10, t=10, b=10), hovermode="x unified",
+                      paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0, font=dict(size=12)),
                       xaxis=dict(tickformat="%d.%m.\n%H:%M" if res == "Stundenmittel" else "%d.%m.\n%Y", hoverformat="%d.%m. %H:%M" if res == "Stundenmittel" else "%d.%m.%Y"), yaxis=dict(title="°C"), yaxis2=dict(title="W", overlaying="y", side="right", rangemode="tozero", showgrid=False, tickformat=".0f"))
-    st.plotly_chart(fig, width="stretch", config={"displaylogo": False, "modeBarButtonsToRemove": ["select2d", "lasso2d"]})
+    st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
     st.caption(f"{res}. Linke Achse °C, rechte Achse Leistung der Wärmepumpe (Shelly).")
 
 with tab_w:
@@ -227,18 +262,18 @@ with tab_w:
             f2.add_bar(x=m.index, y=m[hz_id], name="Heizung (kWh/Tag)", marker_color="rgba(255,112,67,.45)")
         if ww_id in m:
             f2.add_bar(x=m.index, y=m[ww_id], name="Warmwasser (kWh/Tag)", marker_color="#26c6da")
-        f2.update_layout(barmode="group", height=380, margin=dict(l=10, r=10, t=10, b=10), template="plotly_dark",
-                         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", legend=dict(orientation="h", y=-0.2),
+        f2.update_layout(barmode="group", height=380, margin=dict(l=10, r=10, t=10, b=10),
+                         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", legend=dict(orientation="h", y=-0.12, yanchor="top", x=0),
                          xaxis=dict(tickformat="%m/%y"), yaxis=dict(title="kWh pro Tag (Monatsmittel)"), hovermode="x unified")
-        st.plotly_chart(f2, width="stretch", config={"displaylogo": False})
+        st.plotly_chart(f2, width="stretch", config={"displayModeBar": False})
         st.caption("Warmwasser-Bedarf ist übers Jahr etwa gleich. Steigt die WW-Wärme nur in Monaten mit Heizbetrieb deutlich an, "
                    "fließt Speicherwärme in den Heizkreis ab. ISG-Zähler (Wärme = Schätzung des WPM), Tage mit Zählersprüngen herausgefiltert.")
 
 with tab_s:
-    st.iframe(card_html("wp-strom-card", get_states(), daily_payload(), ""), height=1000)
+    st.iframe(card_html("wp-strom-card", get_states(), daily_payload(), ""), height="content")
 
 with tab_e:
-    st.iframe(card_html("wp-waerme-card", get_states(), daily_payload(), ""), height=1150)
+    st.iframe(card_html("wp-waerme-card", get_states(), daily_payload(), ""), height="content")
 
 with tab_i:
     c1, c2 = st.columns(2)

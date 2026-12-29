@@ -31,8 +31,10 @@ WATER = "sensor.stiebel_eltron_isg_actual_temperature_water"
 SERIES = [
     ("sensor.stiebel_eltron_isg_outdoor_temperature", "Außen", "#42a5f5", "t"),
     ("sensor.stiebel_eltron_isg_flow_temperature", "Vorlauf WP", "#ff7043", "t"),
+    ("sensor.stiebel_eltron_isg_return_temperature_wp1", "Rücklauf WP", "#5c6bc0", "t"),
     ("sensor.esp8266_fbh_vorlauf_hk1", "FBH Vorlauf", "#f9a825", "t"),
-    ("sensor.stiebel_eltron_isg_actual_temperature_hk_1", "Puffer ist", "#26c6da", "t"),
+    ("sensor.esp8266_fbh_rucklauf_hk1", "FBH Rücklauf", "#4dd0e1", "t"),
+    ("sensor.stiebel_eltron_isg_actual_temperature_hk_1", "Puffer ist", "#26a69a", "t"),
     ("sensor.stiebel_eltron_isg_target_temperature_hk_1", "Puffer soll", "#ab47bc", "t"),
     ("sensor.stiebel_eltron_isg_actual_temperature_water", "Warmwasser", "#66bb6a", "t"),
     ("sensor.stiebel_eltron_isg_actual_temperature_fek", "FEK (Flur EG)", "#90a4ae", "t"),

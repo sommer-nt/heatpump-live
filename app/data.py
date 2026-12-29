@@ -175,7 +175,7 @@ class FileSource:
 
     def __init__(self):
         base = os.path.join(os.path.dirname(__file__), "..", "backfill", "data")
-        self.pts = pd.read_csv(os.path.join(base, "points.csv"))
+        self.pts = pd.concat([pd.read_csv(os.path.join(base, f)) for f in ("points.csv", "points_extra.csv")], ignore_index=True)
         self.pts["time"] = pd.to_datetime(self.pts["time"], utc=True, format="ISO8601")
         self.pts["entity"] = self.pts["domain"] + "." + self.pts["entity_id"]
         self.dd = pd.read_csv(os.path.join(base, "daily.csv"))

@@ -20,8 +20,24 @@ showSidebarNavigation = false
 fastReruns = true
 
 [theme]
+primaryColor = "#0ea5e9"
+baseRadius = "0.75rem"
+borderColor = "#8b9aa833"
+showWidgetBorder = true
+headingFontWeights = [700, 650, 600, 600, 600, 600]
+
+[theme.dark]
 base = "dark"
-primaryColor = "#29b6f6"
-backgroundColor = "#0d141b"
-secondaryBackgroundColor = "#16212b"
+primaryColor = "#38bdf8"
+backgroundColor = "#0b1117"
+secondaryBackgroundColor = "#141c25"
 textColor = "#e6edf3"
+borderColor = "#25313d"
+
+[theme.light]
+base = "light"
+primaryColor = "#0284c7"
+backgroundColor = "#f5f7fa"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#0f1b26"
+borderColor = "#dfe5ec"
