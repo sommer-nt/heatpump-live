@@ -1,0 +1,75 @@
+influxdb:
+  api_version: 2
+  ssl: false            # true, wenn über https://wplive-ingest… geschrieben wird
+  host: 192.168.x.x     # IP oder Name deines nginx-Servers
+  port: 8086
+  token: !secret wplive_influx_write_token
+  organization: home
+  bucket: homeassistant
+  tags_attributes: []
+  include:
+    entities:
+      - binary_sensor.stiebel_eltron_isg_compressor
+      - binary_sensor.stiebel_eltron_isg_error_status
+      - binary_sensor.stiebel_eltron_isg_evaporator_defrost
+      - binary_sensor.stiebel_eltron_isg_is_heating
+      - binary_sensor.stiebel_eltron_isg_is_heating_boiler
+      - binary_sensor.stiebel_eltron_isg_nhz_stages_running
+      - binary_sensor.stiebel_eltron_isg_pump_hk1
+      - binary_sensor.ventil_bad
+      - binary_sensor.ventil_bruno
+      - binary_sensor.ventil_buro
+      - binary_sensor.ventil_flur
+      - binary_sensor.ventil_flur_dg
+      - binary_sensor.ventil_fritz_und_tom
+      - binary_sensor.ventil_gaste_wc
+      - binary_sensor.ventil_keller
+      - binary_sensor.ventil_kellerbad
+      - binary_sensor.ventil_kuche
+      - binary_sensor.ventil_schlafen
+      - binary_sensor.ventil_wohnzimmer
+      - climate.hmip_access_point_bad
+      - climate.hmip_access_point_bruno
+      - climate.hmip_access_point_buro
+      - climate.hmip_access_point_flur
+      - climate.hmip_access_point_flur_dg
+      - climate.hmip_access_point_fritz_und_tom
+      - climate.hmip_access_point_gaste_wc
+      - climate.hmip_access_point_keller
+      - climate.hmip_access_point_kuchenstudio
+      - climate.hmip_access_point_schlafen
+      - climate.hmip_access_point_wohnzimmer
+      - climate.kellerbad_hmip_access_point_kellerbad
+      - sensor.energiemeter_warmepumpe_total_active_energy
+      - sensor.energiemeter_warmepumpe_total_active_power
+      - sensor.esp8266_fbh_rucklauf_hk1
+      - sensor.esp8266_fbh_vorlauf_hk1
+      - sensor.stiebel_eltron_isg_active_error
+      - sensor.stiebel_eltron_isg_actual_temperature_buffer
+      - sensor.stiebel_eltron_isg_actual_temperature_fek
+      - sensor.stiebel_eltron_isg_actual_temperature_hk_1
+      - sensor.stiebel_eltron_isg_actual_temperature_water
+      - sensor.stiebel_eltron_isg_consumed_heating_today
+      - sensor.stiebel_eltron_isg_consumed_heating_total
+      - sensor.stiebel_eltron_isg_consumed_water_heating_today
+      - sensor.stiebel_eltron_isg_consumed_water_heating_total
+      - sensor.stiebel_eltron_isg_flow_temperature
+      - sensor.stiebel_eltron_isg_flow_temperature_wp
+      - sensor.stiebel_eltron_isg_flow_temperature_wp1
+      - sensor.stiebel_eltron_isg_heater_pressure
+      - sensor.stiebel_eltron_isg_high_pressure_wp1
+      - sensor.stiebel_eltron_isg_hot_gas_temperature_wp1
+      - sensor.stiebel_eltron_isg_low_pressure_wp1
+      - sensor.stiebel_eltron_isg_outdoor_temperature
+      - sensor.stiebel_eltron_isg_produced_heating_today
+      - sensor.stiebel_eltron_isg_produced_heating_total
+      - sensor.stiebel_eltron_isg_produced_water_heating_today
+      - sensor.stiebel_eltron_isg_produced_water_heating_total
+      - sensor.stiebel_eltron_isg_return_temperature_wp1
+      - sensor.stiebel_eltron_isg_sg_ready_state
+      - sensor.stiebel_eltron_isg_target_temperature_buffer
+      - sensor.stiebel_eltron_isg_target_temperature_fek
+      - sensor.stiebel_eltron_isg_target_temperature_hk_1
+      - sensor.stiebel_eltron_isg_target_temperature_water
+      - sensor.stiebel_eltron_isg_volume_stream
+      - sensor.stiebel_eltron_isg_volume_stream_wp1

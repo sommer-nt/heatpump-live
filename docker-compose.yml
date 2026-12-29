@@ -1,0 +1,40 @@
+# wplive – Nur-Lese-Monitor für die Wärmepumpe
+# Home Assistant schreibt per InfluxDB-Integration hierher; die App liest nur.
+services:
+  influxdb:
+    image: influxdb:2.7
+    container_name: wplive-influxdb
+    restart: unless-stopped
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUX_ADMIN_PASSWORD}
+      DOCKER_INFLUXDB_INIT_ORG: home
+      DOCKER_INFLUXDB_INIT_BUCKET: homeassistant
+      DOCKER_INFLUXDB_INIT_RETENTION: 1825d        # 5 Jahre
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUX_ADMIN_TOKEN}
+    volumes:
+      - ./influxdb/data:/var/lib/influxdb2
+      - ./influxdb/config:/etc/influxdb2
+    ports:
+      # Nur für den Schreibzugriff von Home Assistant. Siehe README:
+      # - Server im Heimnetz: an die LAN-IP binden, z. B. "192.168.1.20:8086:8086"
+      # - Server im Internet: auf 127.0.0.1 lassen und über nginx (wplive-ingest.conf) mit HTTPS freigeben
+      - "127.0.0.1:8086:8086"
+
+  app:
+    build: ./app
+    container_name: wplive-app
+    restart: unless-stopped
+    depends_on: [influxdb]
+    environment:
+      INFLUX_URL: http://influxdb:8086
+      INFLUX_ORG: home
+      INFLUX_BUCKET: homeassistant
+      INFLUX_READ_TOKEN: ${INFLUX_READ_TOKEN}
+    ports:
+      - "127.0.0.1:8501:8501"     # nur nginx auf demselben Server greift zu
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]

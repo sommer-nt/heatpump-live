@@ -1,0 +1,4 @@
+.env
+influxdb/
+__pycache__/
+*.pyc

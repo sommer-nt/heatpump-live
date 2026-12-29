@@ -1,0 +1,27 @@
+[server]
+headless = true
+port = 8501
+address = "0.0.0.0"
+enableCORS = true
+enableXsrfProtection = true
+fileWatcherType = "none"
+runOnSave = false
+maxUploadSize = 1
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "viewer"
+showErrorDetails = "none"
+showSidebarNavigation = false
+
+[runner]
+fastReruns = true
+
+[theme]
+base = "dark"
+primaryColor = "#29b6f6"
+backgroundColor = "#0d141b"
+secondaryBackgroundColor = "#16212b"
+textColor = "#e6edf3"
