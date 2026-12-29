@@ -72,7 +72,17 @@ h3{font-size:1.15rem;margin:26px 0 12px;font-weight:700}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .prose h4{margin:4px 0 8px;font-size:1rem}.prose ul{margin:0 0 14px;padding-left:20px}.prose li{margin:4px 0}
 
-/* uPlot */
+/* uPlot + eigene Legende */
+.lg2{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:2px 10px;margin:10px 4px 2px;position:relative}
+.lgt{grid-column:1/-1;font-size:.8rem;color:var(--mut);min-height:1.2em;font-variant-numeric:tabular-nums}
+.lgi{display:flex;align-items:center;gap:8px;border:0;background:none;padding:5px 4px;border-radius:8px;text-align:left;font-size:.86rem;color:var(--text);min-width:0}
+.lgi:hover{background:var(--tile2)}
+.lgi.off{opacity:.38}.lgi.off .nm{text-decoration:line-through}
+.lgi .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lgi .vl{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sw{flex:none;width:18px;height:0;border-top:2.5px solid var(--c)}
+.sw.dash{border-top-style:dashed}.sw.dot{border-top-style:dotted;border-top-width:3px}
+.sw.area{height:11px;border:0;border-radius:3px;background:var(--c)}
 .uplot{font-family:inherit}
 .u-legend{font-size:.8rem;color:var(--text);margin-top:6px;text-align:left}
 .u-legend .u-series{padding:2px 6px}
@@ -95,5 +105,5 @@ h3{font-size:1.15rem;margin:26px 0 12px;font-weight:700}
   .seg button{padding:6px 10px;font-size:.84rem}
   .panel{padding:10px 6px;border-radius:14px}
   .tbl th,.tbl td{padding:7px 8px;font-size:.84rem}
-  .u-legend{font-size:.74rem}
+  .lg2{grid-template-columns:1fr 1fr;gap:0 6px;margin:8px 2px 0}.lgi{font-size:.8rem;padding:4px 3px;gap:6px}.sw{width:14px}
 }

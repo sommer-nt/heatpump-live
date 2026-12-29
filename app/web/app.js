@@ -87,7 +87,7 @@
       [nf(st("sensor.stiebel_eltron_isg_outdoor_temperature")) + " °C", "Außen", "#3b82f6"],
       [mode, "Betrieb", { Heizen: "#f97316", Warmwasser: "#ef4444", Pause: "#94a3b8" }[mode]],
       [nf(st("sensor.energiemeter_warmepumpe_total_active_power"), 0) + " W", "Leistung", "#f59e0b"],
-      [nf(st("sensor.stiebel_eltron_isg_actual_temperature_hk_1")) + " / " + nf(st("sensor.stiebel_eltron_isg_target_temperature_hk_1")) + " °C", "Puffer ist / soll", "#06b6d4"],
+      [nf(st("sensor.stiebel_eltron_isg_actual_temperature_hk_1")) + " / " + nf(st("sensor.stiebel_eltron_isg_target_temperature_hk_1")) + " °C", "Puffer Ist / Soll", "#06b6d4"],
       [nf(st("sensor.stiebel_eltron_isg_actual_temperature_water")) + " °C", "Warmwasser", "#22c55e"],
       [nf(st("sensor.stiebel_eltron_isg_actual_temperature_fek")) + " °C", "FEK Flur EG", "#94a3b8"],
     ];
@@ -122,16 +122,17 @@
     });
     const BX = 44, BW = 554, BH = 74, GAP = 16, Y0 = 548, VR = 630, RR = 12, YR = 526;
     const n = fl.length, yb = (k) => Y0 + k * (BH + GAP), lastV = yb(n - 1) + 22, lastR = yb(n - 1) + BH - 20;
-    let g = `<path class="${P("vl", hk)}" d="M540 245 H${VR} V${lastV}"/><path class="${P("rl", hk)}" d="M${RR} ${lastR} V${YR} H612 V305 H540"/>`;
+    let pipes = `<path class="${P("vl", hk)}" d="M540 245 H${VR} V${lastV}"/><path class="${P("rl", hk)}" d="M${RR} ${lastR} V${YR} H612 V305 H540"/>`, g = "";
     fl.forEach((f, k) => {
       const x = BX, y = yb(k), on = hk && f.open > 0, BR = x + BW;
       const dots = f.rooms.map((r, q) => `<circle class="dot${r.v ? " open" : ""}" cx="${x + 268 + q * 18}" cy="${y + 53}" r="5.5"/>`).join("");
-      g += `<path class="${P("vl", on)}" d="M${VR} ${y + 22} H${BR}"/><path class="${P("rl", on)}" d="M${x} ${y + BH - 20} H${RR}"/>
-        <rect class="box${on ? " hot" : ""}" x="${x}" y="${y}" width="${BW}" height="${BH}" rx="14"/>${dots}
+      pipes += `<path class="${P("vl", on)}" d="M${VR} ${y + 22} H${BR}"/><path class="${P("rl", on)}" d="M${x} ${y + BH - 20} H${RR}"/>`;
+      g += `<rect class="box${on ? " hot" : ""}" x="${x}" y="${y}" width="${BW}" height="${BH}" rx="14"/>${dots}
         <text class="h2" x="${x + 18}" y="${y + 32}" style="font-size:21px">${esc(f.name)}</text>
         <text class="small" x="${x + 18}" y="${y + 58}" style="font-size:16px"><tspan class="${f.open ? "accent" : ""}">${f.open} von ${f.valves}</tspan> Kreise offen</text>
         <text x="${BR - 18}" y="${y + 50}" text-anchor="end" style="font-size:32px;font-weight:700">${f1(f.avg)}°</text>`;
     });
+    svg.insertAdjacentHTML("afterbegin", pipes);
     svg.insertAdjacentHTML("beforeend", g);
     svg.setAttribute("viewBox", `0 2 652 ${yb(n - 1) + BH + 8 - 2}`);
     const style = document.createElement("style");
@@ -184,29 +185,70 @@
     try { SER = await get("/api/series?range=" + RANGE); drawSeries(SER); }
     catch (e) { el.innerHTML = '<div class="msg">Verlauf gerade nicht verfügbar.</div>'; }
   }
+  // eigene Legende: Spalten, Werte nur während der Cursor im Diagramm steht, antippen blendet aus
+  function legendPlugin(box, items) {
+    return {
+      hooks: {
+        init: (u) => {
+          box.innerHTML = items.map((it, k) => `<button class="lgi" data-i="${k + 1}"><i class="sw ${it.kind}" style="--c:${it.color}"></i><span class="nm">${esc(it.label)}</span><b class="vl"></b></button>`).join("");
+          box.querySelectorAll(".lgi").forEach((b) => b.addEventListener("click", () => {
+            const i = +b.dataset.i, on = !u.series[i].show;
+            u.setSeries(i, { show: on }); b.classList.toggle("off", !on);
+          }));
+          box.insertAdjacentHTML("afterbegin", '<div class="lgt"></div>');
+        },
+        setCursor: (u) => {
+          const idx = u.cursor.idx, t = box.querySelector(".lgt");
+          t.textContent = idx == null ? "" : items.fmtX(u.data[0][idx]);
+          box.querySelectorAll(".lgi").forEach((b) => {
+            const i = +b.dataset.i, v = idx == null ? null : near(u.data[i], idx);
+            b.querySelector(".vl").textContent = v == null ? "" : items[i - 1].fmt(v);
+          });
+          box.classList.toggle("hov", idx != null);
+        },
+      },
+    };
+  }
+  // nächster vorhandener Wert (Sensoren melden zu leicht unterschiedlichen Zeiten)
+  function near(arr, i) {
+    for (let k = 0; k <= 6; k++) { if (arr[i - k] != null) return arr[i - k]; if (arr[i + k] != null) return arr[i + k]; }
+    return null;
+  }
+  function legendBox(el) {
+    let box = el.nextElementSibling;
+    if (!box || !box.classList.contains("lg2")) { box = document.createElement("div"); box.className = "lg2"; el.after(box); }
+    return box;
+  }
+
   function drawSeries(d) {
     const ser = [...d.series].sort((a, b) => (a.axis === "p" ? -1 : 0) - (b.axis === "p" ? -1 : 0)).filter((s) => s.t.length);
-    const data = uPlot.join(ser.map((s) => [s.t, s.v]));
+    const data = uPlot.join(ser.map((s) => [s.t, s.axis === "p" ? s.v.map((v) => (v == null ? null : v / 1000)) : s.v]));
     const hourly = d.res === "Stundenmittel";
     const spline = uPlot.paths.spline(), step = uPlot.paths.stepped({ align: 1 });
-    const series = [{ label: "Zeit", value: (u, v) => (v == null ? "–" : (hourly ? F.full : F.day)(new Date(v * 1000))) }].concat(ser.map((s) => {
+    const items = ser.map((s) => {
       const p = s.axis === "p", target = s.id.includes("target"), esp = s.id.includes("esp8266");
-      return p
-        ? { label: s.name, scale: "W", stroke: "rgba(245,158,11,.7)", width: 0, fill: "rgba(255,179,0,.22)", paths: uPlot.paths.linear(), spanGaps: true, points: { show: false }, value: (u, v) => (v == null ? "–" : nf(v, 0) + " W") }
-        : { label: s.name, scale: "°C", stroke: s.color, width: 1.8, dash: target ? [7, 5] : esp ? [2, 4] : undefined, paths: target ? step : spline, spanGaps: true, points: { show: false }, value: (u, v) => (v == null ? "–" : nf(v) + " °C") };
+      return { label: s.name, color: p ? "rgba(255,179,0,.55)" : s.color, kind: p ? "area" : target ? "dash" : esp ? "dot" : "line",
+        fmt: p ? (v) => nf(v, 2) + " kW" : (v) => nf(v) + " °C" };
+    });
+    items.fmtX = (v) => (hourly ? F.full : F.day)(new Date(v * 1000));
+    const series = [{}].concat(ser.map((s, k) => {
+      const it = items[k];
+      return it.kind === "area"
+        ? { label: s.name, scale: "kW", stroke: "rgba(245,158,11,.7)", width: 0, fill: "rgba(255,179,0,.22)", paths: uPlot.paths.linear(), spanGaps: true, points: { show: false } }
+        : { label: s.name, scale: "°C", stroke: s.color, width: 1.8, dash: it.kind === "dash" ? [7, 5] : it.kind === "dot" ? [2, 4] : undefined, paths: it.kind === "dash" ? step : spline, spanGaps: true, points: { show: false } };
     }));
-    const ax = axisBase();
-    mount("v", $("#chart"), {
-      h: 460, series, legend: { live: true },
+    const ax = axisBase(), el = $("#chart");
+    mount("v", el, {
+      h: 440, series, legend: { show: false }, plugins: [legendPlugin(legendBox(el), items)],
       cursor: { drag: { x: true, y: false }, points: { size: 6 } },
-      scales: { x: { time: true }, W: { range: (u, mn, mx) => [0, Math.max(500, mx * 1.05)] } },
+      scales: { x: { time: true }, kW: { range: (u, mn, mx) => [0, Math.max(0.5, Math.ceil(mx * 2.1) / 2)] } },
       axes: [
-        { ...ax, values: timeAxis, space: 70 },
-        { ...ax, scale: "°C", values: (u, s) => s.map((v) => v + "°"), size: 42 },
-        { ...ax, scale: "W", side: 1, grid: { show: false }, values: (u, s) => s.map((v) => (v >= 1000 ? nf(v / 1000, 1) + "k" : v)), size: 44 },
+        { ...ax, values: timeAxis, space: 70, size: 34 },
+        { ...ax, scale: "°C", values: (u, s) => s.map((v) => v + " °C"), size: 54 },
+        { ...ax, scale: "kW", side: 1, grid: { show: false }, incrs: [0.1, 0.2, 0.5, 1, 2, 5], values: (u, s) => s.map((v) => nf(v, Math.abs(v % 1) > 1e-9 ? 1 : 0) + " kW"), size: 56 },
       ],
     }, data);
-    $("#chartcap").textContent = d.res + ". Linke Achse °C, rechte Achse Leistung der Wärmepumpe (Shelly). Legende antippen blendet Linien aus, Ziehen zoomt, Doppelklick setzt zurück.";
+    $("#chartcap").textContent = d.res + ". Links Temperaturen in °C, rechts elektrische Leistung der Wärmepumpe in kW (Shelly). Ins Diagramm tippen zeigt die Werte, Legende antippen blendet Linien aus, Ziehen zoomt, Doppelklick setzt zurück.";
   }
 
   // ---- Warmwasser-Befund
@@ -241,14 +283,17 @@
     drawMonthly(WWM);
   }
   function drawMonthly(data) {
-    const ax = axisBase(), bars = (al) => uPlot.paths.bars({ size: [0.36, 40], align: al, gap: 1 });
-    mount("m", $("#wwchart"), {
-      h: 360, legend: { live: true }, cursor: { points: { show: false }, drag: { x: false } },
-      series: [{ label: "Monat", value: (u, v) => (v == null ? "–" : F.my(new Date(v * 1000))) },
-        { label: "Heizung (kWh/Tag)", stroke: "rgba(249,115,22,.9)", fill: "rgba(249,115,22,.38)", width: 0, paths: bars(-1), points: { show: false }, value: (u, v) => (v == null ? "–" : nf(v)) },
-        { label: "Warmwasser (kWh/Tag)", stroke: "#06b6d4", fill: "#22c4d9", width: 0, paths: bars(1), points: { show: false }, value: (u, v) => (v == null ? "–" : nf(v)) }],
+    const ax = axisBase(), bars = (al) => uPlot.paths.bars({ size: [0.36, 40], align: al, gap: 1 }), el = $("#wwchart");
+    const items = [{ label: "Heizung", color: "rgba(249,115,22,.55)", kind: "area", fmt: (v) => nf(v) + " kWh/Tag" },
+                   { label: "Warmwasser", color: "#22c4d9", kind: "area", fmt: (v) => nf(v) + " kWh/Tag" }];
+    items.fmtX = (v) => F.my(new Date(v * 1000));
+    mount("m", el, {
+      h: 340, legend: { show: false }, plugins: [legendPlugin(legendBox(el), items)], cursor: { points: { show: false }, drag: { x: false } },
+      series: [{}, { label: "Heizung", stroke: "rgba(249,115,22,.9)", fill: "rgba(249,115,22,.38)", width: 0, paths: bars(-1), points: { show: false } },
+        { label: "Warmwasser", stroke: "#06b6d4", fill: "#22c4d9", width: 0, paths: bars(1), points: { show: false } }],
       scales: { x: { time: true, range: (u, mn, mx) => [mn - 16 * 86400, mx + 16 * 86400] }, y: { range: (u, mn, mx) => [0, mx * 1.08] } },
-      axes: [{ ...ax, values: (u, s) => s.map((v) => F.my(new Date(v * 1000))), space: 60 }, { ...ax, values: (u, s) => s.map((v) => v), size: 38, label: "kWh pro Tag (Monatsmittel)", labelSize: 18 }],
+      axes: [{ ...ax, values: (u, s) => s.map((v) => F.my(new Date(v * 1000))), space: 60, size: 34 },
+             { ...ax, values: (u, s) => s.map((v) => v + " kWh"), size: 62 }],
     }, data);
   }
 

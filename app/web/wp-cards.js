@@ -326,8 +326,8 @@ class WpAnlageCard extends HTMLElement {
 
   <!-- Heizkreis 1 -->
   <g ${e(c.hk_pump || c.fbh_vl)}>
-    <circle class="pump${hk ? " run" : ""}" cx="598" cy="245" r="13"/>
-    <path class="pumptri" d="M593 238 L606 245 L593 252 Z"/>
+    <circle class="pump${hk ? " run" : ""}" cx="598" cy="245" r="15"/>
+    <path class="pumptri" d="M592.5 237.5 L607 245 L592.5 252.5 Z"/>
   </g>
   <text class="h3" x="380" y="392">Heizkreis 1</text>
   <text class="small" x="380" y="414" ${e(c.hk1_ist)}>Vorlauf Ist <tspan class="vlt">${this._t(c.hk1_ist)}</tspan> / Soll ${this._t(c.hk1_soll)} °C</text>
@@ -409,9 +409,10 @@ text { fill: var(--primary-text-color); }
 .comp.run .compring, .comp.run .compline { stroke: #66bb6a; }
 .comp.run { animation: pulse 2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .55; } }
-.pump { fill: var(--card-background-color, #222); stroke: var(--secondary-text-color); stroke-width: 2; }
-.pump.run { stroke: var(--vl); }
-.pumptri { fill: var(--secondary-text-color); pointer-events: none; }
+.pump { fill: var(--card-background-color, #222); stroke: var(--divider-color, #777); stroke-width: 2.5; }
+.pump.run { stroke: var(--vl); fill: color-mix(in srgb, var(--vl) 14%, var(--card-background-color, #222)); }
+.pumptri { fill: var(--secondary-text-color); stroke: none; stroke-linejoin: round; pointer-events: none; }
+.pump.run ~ .pumptri { fill: var(--vl); }
 .chip { fill: rgba(127,127,127,.08); stroke: none; }
 .chip.cold { fill: rgba(100,181,246,.16); }
 .chip.warm { fill: rgba(239,83,80,.16); }
