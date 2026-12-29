@@ -94,7 +94,7 @@ def card_html(tag, states, daily_payload, height_css):
     return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>
 :root{{--primary-text-color:#e6edf3;--secondary-text-color:#93a4b4;--divider-color:#2a3744;--primary-color:#38bdf8;
 --secondary-background-color:#1b2531;--card-background-color:#141c25;--disabled-text-color:#6b7b8a;--line:#25313d;color-scheme:dark}}
-html.light{{--primary-text-color:#0f1b26;--secondary-text-color:#5b6b7b;--divider-color:#d5dde6;--primary-color:#0284c7;
+html.light{{--strom:rgba(15,27,38,.55);--primary-text-color:#0f1b26;--secondary-text-color:#5b6b7b;--divider-color:#d5dde6;--primary-color:#0284c7;
 --secondary-background-color:#f1f4f8;--card-background-color:#ffffff;--disabled-text-color:#9aa7b4;--line:#dfe5ec;color-scheme:light}}
 html,body{{margin:0;background:transparent;overflow:hidden}}
 body{{color:var(--primary-text-color);font-family:"Source Sans Pro","Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;padding:1px}}
@@ -142,7 +142,7 @@ function draw(){{c.hass={{states:DATA.states,callWS}};
       <text x="${{BR-18}}" y="${{y+50}}" text-anchor="end" style="font-size:32px;font-weight:700">${{f1(f.avg)}}°</text>`;}});
   g+=`<circle cx="${{VR}}" cy="${{lastV}}" r="0"/>`;
   svg.insertAdjacentHTML("beforeend",g);
-  svg.setAttribute("viewBox",`0 14 652 ${{yb(n-1)+BH+8-14}}`);
+  svg.setAttribute("viewBox",`0 2 652 ${{yb(n-1)+BH+8-2}}`);
   const st=document.createElement("style");
   st.textContent=`.rg{{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:2px 8px 10px}} .rh{{grid-column:1/-1;font-size:12px;font-weight:600;color:var(--secondary-text-color);margin-top:6px}}
   .rc{{position:relative;border-radius:8px;padding:4px 6px;background:var(--secondary-background-color);font-size:11px;color:var(--secondary-text-color)}}
@@ -153,6 +153,8 @@ function draw(){{c.hass={{states:DATA.states,callWS}};
   box.innerHTML=`<div class="lg"><i class="o"></i>Stellmotor auf<i></i>zu</div><div class="rg">${{fl.map(f=>`<div class="rh">${{f.name}}</div>`+f.rooms.map(r=>`<div class="rc"><i class="${{r.v?"o":""}}"></i>${{r.name}}<b>${{f1(r.ist)}}° <small>/ ${{f1(r.soll)}}</small></b></div>`).join("")).join("")}}</div>`;
   root.appendChild(st);svg.parentNode.appendChild(box);
 }}
+function fit(){{try{{if(frameElement){{const h=Math.ceil(document.documentElement.getBoundingClientRect().height)+2;if(Math.abs(frameElement.offsetHeight-h)>2)frameElement.style.height=h+"px";}}}}catch(e){{}}}}
+new ResizeObserver(fit).observe(document.body);setTimeout(fit,300);
 draw();let lw=innerWidth;addEventListener("resize",()=>{{if((innerWidth<720)!==(lw<720)){{lw=innerWidth;draw();}}}});
 </script></body></html>"""
 

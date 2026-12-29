@@ -600,7 +600,7 @@ class WpWaermeCard extends HTMLElement {
       <div class="kpis">${kpi("JAZ gesamt (seit " + Math.floor(keys[0] / 100) + ")", all)}${kpi("AZ " + Y, yr)}${kpi("AZ " + (Y - 1), py)}</div>
       <div class="tw"><table>
         <thead>
-          <tr class="grp"><th></th><th colspan="4" class="hz">Heizung</th><th colspan="4" class="ww sep">Warmwasser</th><th class="sep">Gesamt</th></tr>
+          <tr class="grp"><th></th><th colspan="3" class="hz">Heizung</th><th class="viz"></th><th colspan="3" class="ww sep">Warmwasser</th><th class="viz"></th><th class="sep">Gesamt</th></tr>
           <tr><th></th><th>Wärme</th><th>Strom</th><th>AZ</th><th class="viz"></th><th class="sep">Wärme</th><th>Strom</th><th>AZ</th><th class="viz"></th><th class="sep">AZ</th></tr>
         </thead>
         <tbody>${recent.map((k) => row(mn[k % 100] + " " + String(Math.floor(k / 100)).slice(2), M[k], bad[k], k === Y * 100 + now.getMonth() ? "cur" : "")).join("")}</tbody>
@@ -636,15 +636,16 @@ td.a { font-weight:700; }
 td.viz, th.viz { width:18%; min-width:90px; }
 .bar { position:relative; height:14px; }
 .bar i { position:absolute; left:0; top:0; height:14px; border-radius:3px; opacity:.85; }
-.bar b { position:absolute; left:0; top:4px; height:6px; border-radius:2px; background: rgba(255,255,255,.85); }
+.bar b { position:absolute; left:0; top:4px; height:6px; border-radius:2px; background: var(--strom, rgba(255,255,255,.85)); }
 tr.cur th { color: var(--primary-color); }
 tfoot tr:first-child td, tfoot tr:first-child th { border-top:2px solid var(--divider-color); }
 tfoot td, tfoot th { font-weight:700; color: var(--primary-text-color); }
 sup { color:#ffa726; line-height:0; }
 :host { container-type: inline-size; display:block; }
 @container (max-width: 700px) { .viz { display:none; }
-  td.wb { background-image: linear-gradient(rgba(255,255,255,.9), rgba(255,255,255,.9)), linear-gradient(var(--c, transparent), var(--c, transparent));
+  td.wb { background-image: linear-gradient(var(--strom, rgba(255,255,255,.9)), var(--strom, rgba(255,255,255,.9))), linear-gradient(var(--c, transparent), var(--c, transparent));
     background-size: var(--e, 0) 3px, var(--w, 0) calc(100% - 4px); background-position: left bottom, left 2px; background-repeat: no-repeat; } th, td { padding:5px 5px; } table { font-size:14px; } }
+@container (max-width: 480px) { ha-card { padding:12px 8px; } th, td { padding:4px 3px; } table { font-size:12.5px; } thead th { font-size:11.5px; } tr.grp th { font-size:12.5px; } }
 .ft { margin-top:10px; font-size:12px; color: var(--secondary-text-color); line-height:1.6; }
 `;
   }
