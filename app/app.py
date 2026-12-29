@@ -43,6 +43,11 @@ def get_hourly(hours):
     return src().hourly([s[0] for s in C.SERIES], hours)
 
 
+@st.cache_data(ttl=1800, show_spinner=False)
+def get_daymean(days):
+    return src().daily_mean([s[0] for s in C.SERIES], days)
+
+
 @st.cache_data(ttl=300, show_spinner=False)
 def get_raw(hours):  # noqa: D401
     return src().raw([C.COMPRESSOR, C.DHW_MODE, C.WATER], hours)
@@ -167,9 +172,12 @@ with tab_a:
     live_block()
 
 with tab_v:
-    rng = st.segmented_control("Zeitraum", ["24 h", "7 Tage", "30 Tage"], default="7 Tage", label_visibility="collapsed")
-    hours = {"24 h": 24, "7 Tage": 168, "30 Tage": 720}.get(rng or "7 Tage", 168)
-    h = get_hourly(hours)
+    rng = st.segmented_control("Zeitraum", ["24 h", "7 Tage", "30 Tage", "90 Tage", "1 Jahr", "Alles"], default="7 Tage", label_visibility="collapsed")
+    rng = rng or "7 Tage"
+    if rng in ("24 h", "7 Tage", "30 Tage"):
+        h = get_hourly({"24 h": 24, "7 Tage": 168, "30 Tage": 720}[rng]); res = "Stundenmittel"
+    else:
+        h = get_daymean({"90 Tage": 90, "1 Jahr": 366, "Alles": 1825}[rng]); res = "Tagesmittel"
     fig = go.Figure()
     for eid, name, color, ax in C.SERIES:
         g = h[h.entity == eid].sort_values("time")
@@ -184,9 +192,9 @@ with tab_v:
             fig.add_trace(go.Scatter(x=x, y=g["value"], name=name, line=dict(width=2, color=color, dash=dash, shape=shape), hovertemplate="%{y:.1f} °C"))
     fig.update_layout(height=480, margin=dict(l=10, r=10, t=10, b=10), hovermode="x unified", template="plotly_dark",
                       paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", legend=dict(orientation="h", y=-0.15),
-                      xaxis=dict(tickformat="%d.%m.\n%H:%M", hoverformat="%d.%m. %H:%M"), yaxis=dict(title="°C"), yaxis2=dict(title="W", overlaying="y", side="right", rangemode="tozero", showgrid=False, tickformat=".0f"))
+                      xaxis=dict(tickformat="%d.%m.\n%H:%M" if res == "Stundenmittel" else "%d.%m.\n%Y", hoverformat="%d.%m. %H:%M" if res == "Stundenmittel" else "%d.%m.%Y"), yaxis=dict(title="°C"), yaxis2=dict(title="W", overlaying="y", side="right", rangemode="tozero", showgrid=False, tickformat=".0f"))
     st.plotly_chart(fig, width="stretch", config={"displaylogo": False, "modeBarButtonsToRemove": ["select2d", "lasso2d"]})
-    st.caption("Stundenmittel. Linke Achse °C, rechte Achse Leistung der Wärmepumpe (Shelly).")
+    st.caption(f"{res}. Linke Achse °C, rechte Achse Leistung der Wärmepumpe (Shelly).")
 
 with tab_w:
     win = st.segmented_control("Auswertungszeitraum", ["3 Tage", "7 Tage", "30 Tage", "90 Tage"], default="3 Tage", key="wwwin")

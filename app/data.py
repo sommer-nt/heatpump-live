@@ -101,6 +101,24 @@ from(bucket: "{self.b}")
         m = {obj(i): i for i in ids}
         return pd.DataFrame({"time": pd.to_datetime(df["_time"], utc=True), "entity": df["entity_id"].map(m), "value": df["_value"].astype(float)})
 
+    # ---- Tagesmittel (lange Zeiträume) ----
+    def daily_mean(self, ids, days: int) -> pd.DataFrame:
+        flux = f'''
+import "timezone"
+option location = timezone.location(name: "{C.TZ}")
+from(bucket: "{self.b}")
+  |> range(start: -{days}d)
+  |> filter(fn: (r) => r._measurement != "backfill_daily" and r._field == "value")
+  |> filter(fn: (r) => contains(value: r.entity_id, set: {_flux_set(ids)}))
+  |> group(columns: ["entity_id"])
+  |> aggregateWindow(every: 1d, fn: mean, createEmpty: false, timeSrc: "_start")
+  |> keep(columns: ["_time", "_value", "entity_id"])'''
+        df = self._df(flux)
+        if df.empty:
+            return pd.DataFrame(columns=["time", "entity", "value"])
+        m = {obj(i): i for i in ids}
+        return pd.DataFrame({"time": pd.to_datetime(df["_time"], utc=True), "entity": df["entity_id"].map(m), "value": df["_value"].astype(float)})
+
     # ---- Rohwerte (für WW-Auswertung) ----
     def raw(self, ids, hours: int) -> pd.DataFrame:
         flux = f'''
@@ -173,6 +191,14 @@ class FileSource:
 
     def raw(self, ids, hours):
         return self.hourly(ids, hours).sort_values("time")
+
+    def daily_mean(self, ids, days):
+        base = os.path.join(os.path.dirname(__file__), "..", "backfill", "data")
+        dm = pd.read_csv(os.path.join(base, "daymeans.csv"))
+        dm["time"] = pd.to_datetime(dm["time"], utc=True, format="ISO8601")
+        dm["entity"] = dm["domain"] + "." + dm["entity_id"]
+        p = dm[dm.entity.isin(ids) & (dm.time >= self.now - pd.Timedelta(days=days))]
+        return p[["time", "entity", "value"]]
 
     def daily(self):
         m = {obj(i): i for i in C.DAILY_IDS}

@@ -50,6 +50,7 @@ if [ -z "${INFLUX_READ_TOKEN:-}" ]; then
   docker compose build app
   docker compose run --rm -v "$PWD/backfill:/backfill:ro" -e INFLUX_TOKEN="$INFLUX_ADMIN_TOKEN" app python /backfill/backfill.py
   docker compose run --rm -v "$PWD/backfill:/backfill:ro" -e INFLUX_TOKEN="$INFLUX_ADMIN_TOKEN" app python /backfill/seed_states.py
+  docker compose run --rm -v "$PWD/backfill:/backfill:ro" -e INFLUX_TOKEN="$INFLUX_ADMIN_TOKEN" app python /backfill/import_daymeans.py
 fi
 
 # 5) App starten
