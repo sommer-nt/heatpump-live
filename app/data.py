@@ -49,8 +49,7 @@ from(bucket: "{self.b}")
   |> filter(fn: (r) => contains(value: r.entity_id, set: {_flux_set(C.ALL_IDS)}))
   |> filter(fn: (r) => r._field == "value" or r._field == "state" or r._field == "current_temperature" or r._field == "temperature")
   |> last()
-  |> keep(columns: ["_time", "_value", "_field", "entity_id", "domain"])
-  |> group()'''
+  |> keep(columns: ["_time", "_value", "_field", "entity_id", "domain"])'''
         df = self._df(flux)
         out: dict = {}
         if df.empty:
