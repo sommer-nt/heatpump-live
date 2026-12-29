@@ -3,7 +3,7 @@
 Öffentliche Seite unter **https://wplive.sommer-nt.de** mit Live-Flussbild, Verläufen, Warmwasser-Befund, Strom- und Effizienzstatistik.
 
 ```
-Home Assistant ──(schreibt nur)──► InfluxDB ◄──(liest nur)── Streamlit ◄── nginx ◄── Internet
+Home Assistant ──(schreibt nur)──► InfluxDB ◄──(liest nur)── Web-App ◄── nginx ◄── Internet
 ```
 
 Die Seite hat **keinen Zugang zu Home Assistant**. HA schickt Messwerte mit einem Token, das nur schreiben darf; die App liest mit einem Token, das nur lesen darf. Selbst wenn der Server kompromittiert wird, gibt es keinen Weg zurück in die Haussteuerung.
@@ -12,10 +12,10 @@ Die Seite hat **keinen Zugang zu Home Assistant**. HA schickt Messwerte mit eine
 
 | Datei | Zweck |
 |---|---|
-| `docker-compose.yml` | InfluxDB 2.7 + Streamlit-App |
+| `docker-compose.yml` | InfluxDB 2.7 + Web-App |
 | `.env.example` | Passwörter/Tokens (als `.env` kopieren) |
 | `setup-tokens.sh` | legt Schreib- und Lese-Token an |
-| `app/` | Streamlit-App (Flussbild = deine Lovelace-Karte, 1:1) |
+| `app/` | Web-App: kleine Lese-API (`server.py`, nur GET) + statische Seite in `app/web/` (Flussbild = deine Lovelace-Karte) |
 | `backfill/` | einmaliger Import der Historie seit 2024 |
 | `nginx/wplive.conf` | vhost für wplive.sommer-nt.de |
 | `nginx/wplive-ingest.conf` | nur falls der Server außerhalb deines Heimnetzes steht |
@@ -77,15 +77,12 @@ Nach wenigen Minuten zeigt die Seite Live-Werte. Der Warmwasser-Befund braucht n
 - **Home Assistant:** keine zusätzliche Last auf der Platte; HA schickt nur Änderungen übers Netz. Ist der Server weg, puffert HA kurz im Arbeitsspeicher und verwirft dann.
 - **Server:** ca. 0,5 GB pro Jahr, Aufbewahrung 5 Jahre (`DOCKER_INFLUXDB_INIT_RETENTION`).
 
-## Ohne InfluxDB (lokal oder Streamlit Cloud)
-Ist kein `INFLUX_READ_TOKEN` gesetzt, zeigt die App automatisch den Datenstand aus `backfill/data` (nicht live).
-Streamlit Community Cloud: Entrypoint `app/app.py`.
+## Lokal testen ohne InfluxDB
 
-### Lokal testen
 ```bash
-cd app && pip install -r requirements.txt && WPLIVE_DEMO=1 streamlit run app.py
+cd app && pip install -r requirements.txt && WPLIVE_DEMO=1 uvicorn server:app --port 8501
 ```
-Nutzt die Import-Dateien in `backfill/data`.
+Dann http://127.0.0.1:8501 öffnen (Datenstand aus `backfill/data`).
 
 ## Pflege
 - Steckbrief/Einstellungen: unten in `app/app.py` (Tab „Steckbrief“) anpassen, dann `docker compose up -d --build app`.

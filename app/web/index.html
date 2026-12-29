@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b1117">
+<title>Wärmepumpe · Live &amp; Historie</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f97316'/%3E%3Cpath d='M9 22c3-1 3-11 7-11s4 10 7 11' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/vendor/uPlot.min.css">
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/theme.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="ttl">
+      <h1>Wärmepumpe<span class="h1x"> · Live &amp; Historie</span></h1>
+      <p>Stiebel Eltron WPL 17 ACS classic · HSBC 200 VM3 (WPM 3) · Fußbodenheizung</p>
+    </div>
+    <div class="tools">
+      <span class="live" id="live"><i></i><span>Live · nur lesend</span></span>
+      <div class="theme" role="group" aria-label="Darstellung">
+        <button data-mode="auto" title="Wie Gerät" aria-label="Wie Gerät"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" class="f"/></svg></button>
+        <button data-mode="light" title="Hell" aria-label="Hell"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg></button>
+        <button data-mode="dark" title="Dunkel" aria-label="Dunkel"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="anlage">Anlage</button>
+    <button role="tab" data-tab="verlauf">Verlauf</button>
+    <button role="tab" data-tab="ww">WW-Befund</button>
+    <button role="tab" data-tab="strom">Strom</button>
+    <button role="tab" data-tab="effizienz">Effizienz</button>
+    <button role="tab" data-tab="steckbrief">Steckbrief</button>
+  </nav>
+
+  <section data-pane="anlage">
+    <div class="kpis" id="kpis"></div>
+    <div class="stamp" id="stamp">Lade Live-Daten …</div>
+    <wp-anlage-card id="flow"></wp-anlage-card>
+  </section>
+
+  <section data-pane="verlauf" hidden>
+    <div class="seg" id="rng">
+      <button data-v="24h">24 h</button><button data-v="7d">7 Tage</button><button data-v="30d">30 Tage</button>
+      <button data-v="90d">90 Tage</button><button data-v="1y">1 Jahr</button><button data-v="all">Alles</button>
+    </div>
+    <div class="panel"><div class="chart" id="chart"></div></div>
+    <p class="cap" id="chartcap"></p>
+  </section>
+
+  <section data-pane="ww" hidden>
+    <div class="seg" id="wwwin">
+      <button data-v="3">3 Tage</button><button data-v="7">7 Tage</button><button data-v="30">30 Tage</button><button data-v="90">90 Tage</button>
+    </div>
+    <div id="wwfind"></div>
+    <div class="panel tblw"><table class="tbl" id="wwtbl"></table></div>
+    <p class="cap">Zum Vergleich: Typenschild HSBC 200 VM3 – Bereitschaftsverbrauch 1,3 kWh/24 h bei 65 °C, also weit unter 0,5 K/h.</p>
+    <h3>Langzeit: Warmwasser-Wärme pro Tag im Jahresverlauf</h3>
+    <div class="panel"><div class="chart" id="wwchart"></div></div>
+    <p class="cap">Warmwasser-Bedarf ist übers Jahr etwa gleich. Steigt die WW-Wärme nur in Monaten mit Heizbetrieb deutlich an,
+      fließt Speicherwärme in den Heizkreis ab. ISG-Zähler (Wärme = Schätzung des WPM), Tage mit Zählersprüngen herausgefiltert.</p>
+  </section>
+
+  <section data-pane="strom" hidden><wp-strom-card id="strom"></wp-strom-card></section>
+  <section data-pane="effizienz" hidden><wp-waerme-card id="waerme"></wp-waerme-card></section>
+
+  <section data-pane="steckbrief" hidden>
+    <div class="cols">
+      <div class="panel prose">
+        <h4>Geräte</h4>
+        <ul>
+          <li>Wärmepumpe: WPL 17 ACS classic, Produkt-ID 2359229642134824</li>
+          <li>Speicher: HSBC 200 VM3 (WW 168 l, Puffer 100 l, WPM 3 integriert), Produkt-ID 2053009737021138</li>
+          <li>Inbetriebnahme: 26.04.2022</li>
+          <li>Garantieverlängerung Nr. 0000046230, 60 Monate (bis 04/2027)</li>
+          <li>Wartung: Fachpartner, 04/2024 und 04/2026</li>
+          <li>Fußbodenheizung, dynamischer Abgleich (Strawa EGO), Einzelraumthermostate</li>
+          <li>Messung: Shelly Pro 3EM (Strom), ISG (Modbus), ESP-Fühler am FBH-Verteiler</li>
+        </ul>
+        <h4>Offene Punkte für den Kundendienst</h4>
+        <ul>
+          <li>Umschaltventil Heizen/Warmwasser im HSBC: Warmwasser kühlt im Heizbetrieb ohne Entnahme stark ab (siehe WW-Befund); laut Langzeitdaten auffällig ab Frühjahr 2025, durchgehend seit Herbst 2025</li>
+          <li>Fehler 8265 war länger aktiv</li>
+          <li>Kombispeicher = AUS: für HSBC 200 VM3 korrekt?</li>
+          <li>Standby-Grundlast ca. 40–45 W laut Shelly</li>
+          <li>Antilegionellenschaltung einrichten (wöchentlich 60 °C)</li>
+        </ul>
+      </div>
+      <div class="panel prose">
+        <h4>Einstellungen (Stand 29.12.2026)</h4>
+        <ul>
+          <li>Heizkurve: Steilheit 0,35 · Komfort 21,5 °C · Eco 21,0 °C · Raumeinfluss FEK 05</li>
+          <li>Warmwasser: Komfort 48 °C (17–18 Uhr) · Eco 47 °C · Hysterese 7,5 K</li>
+          <li>Auslegung −12 °C · Wärmebedarf 6,0 kW · Reglerdynamik 100</li>
+          <li>Bivalenz Heizen/WW −10 °C · Antilegionellen aus</li>
+          <li>SG Ready aktiv (PV-Überschuss hebt auf 23 °C Raum / 52 °C WW)</li>
+        </ul>
+        <h4>Änderungen</h4>
+        <ul>
+          <li>22.12.: Bivalenz HZG/WW auf −10 °C</li>
+          <li>23.12.: Steilheit 0,4 (26.12. vom WPM auf 0,35 zurückgesetzt)</li>
+          <li>28.12.: WW Komfort 50 → 48 °C, Komfort HK1 22 → 21,5 °C</li>
+          <li>28.12.: Reglerdynamik 50 → 100, Auslegung −6 → −12 °C, Wärmebedarf 8,5 → 6,0 kW, WW-Morgenfenster entfernt</li>
+          <li>29.12.: WW Eco 45 → 47 °C</li>
+        </ul>
+      </div>
+    </div>
+    <p class="cap">Diese Seite liest nur aus einer Messdatenbank. Sie hat keinen Zugang zur Haussteuerung und kann nichts verstellen.</p>
+  </section>
+</div>
+<script src="/static/vendor/uPlot.iife.min.js"></script>
+<script src="/static/shim.js"></script>
+<script src="/static/wp-cards.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
