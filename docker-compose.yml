@@ -20,7 +20,7 @@ services:
       # Nur für den Schreibzugriff von Home Assistant. Siehe README:
       # - Server im Heimnetz: an die LAN-IP binden, z. B. "192.168.1.20:8086:8086"
       # - Server im Internet: auf 127.0.0.1 lassen und über nginx (wplive-ingest.conf) mit HTTPS freigeben
-      - "127.0.0.1:8086:8086"
+      - "192.168.2.115:8086:8086"   # Heimnetz: nur über die LAN-IP des Servers erreichbar
 
   app:
     build: ./app

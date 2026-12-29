@@ -1,7 +1,7 @@
 influxdb:
   api_version: 2
   ssl: false            # true, wenn über https://wplive-ingest… geschrieben wird
-  host: 192.168.x.x     # IP oder Name deines nginx-Servers
+  host: 192.168.2.115   # nginx-Server im Heimnetz
   port: 8086
   token: !secret wplive_influx_write_token
   organization: home
