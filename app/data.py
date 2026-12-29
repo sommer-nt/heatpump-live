@@ -48,9 +48,9 @@ from(bucket: "{self.b}")
   |> filter(fn: (r) => r._measurement != "backfill_daily")
   |> filter(fn: (r) => contains(value: r.entity_id, set: {_flux_set(C.ALL_IDS)}))
   |> filter(fn: (r) => r._field == "value" or r._field == "state" or r._field == "current_temperature" or r._field == "temperature")
-  |> group(columns: ["entity_id", "domain", "_field"])
   |> last()
-  |> keep(columns: ["_time", "_value", "_field", "entity_id", "domain"])'''
+  |> keep(columns: ["_time", "_value", "_field", "entity_id", "domain"])
+  |> group()'''
         df = self._df(flux)
         out: dict = {}
         if df.empty:
@@ -65,7 +65,10 @@ from(bucket: "{self.b}")
             s = out.setdefault(eid, {"state": "unknown", "attributes": {}, "last_updated": ""})
             t = pd.Timestamp(r["_time"]).isoformat()
             if r["_field"] in ("current_temperature", "temperature"):
-                s["attributes"][r["_field"]] = float(r["_value"])
+                key = "_t_" + r["_field"]
+                if t >= s.get(key, ""):
+                    s[key] = t
+                    s["attributes"][r["_field"]] = float(r["_value"])
                 continue
             if t < s.get("_t", ""):
                 continue
@@ -74,10 +77,13 @@ from(bucket: "{self.b}")
             v = r["_value"]
             if dom(eid) == "binary_sensor":
                 s["state"] = "on" if (str(v) == "on" or (isinstance(v, (int, float)) and v >= 0.5)) else "off"
+            elif isinstance(v, float) and v.is_integer():
+                s["state"] = str(int(v))
             else:
                 s["state"] = str(v)
         for s in out.values():
-            s.pop("_t", None)
+            for k in [k for k in s if k.startswith("_t")]:
+                s.pop(k)
         return out
 
     # ---- Stundenmittel ----
