@@ -16,8 +16,8 @@ CARD_JS = open(os.path.join(os.path.dirname(__file__), "static", "wp-anlage-card
 
 st.markdown("""
 <style>
-#MainMenu, header [data-testid="stToolbar"], footer {visibility:hidden}
-header[data-testid="stHeader"]{background:transparent;height:0}
+footer {visibility:hidden}
+header[data-testid="stHeader"]{background:transparent}
 .block-container{padding:1.4rem 1.2rem 3rem;max-width:1320px}
 :root{--mut:rgba(127,140,155,.95);--line:rgba(127,140,155,.22);--tile:rgba(127,140,155,.07)}
 .hero{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:.2rem 0 1rem}
@@ -40,7 +40,7 @@ div[data-testid="stTabs"] [role="tablist"]{gap:4px;border-bottom:1px solid var(-
 div[data-testid="stTabs"] [role="tab"]{padding:8px 14px;border-radius:10px 10px 0 0;font-weight:600}
 div[data-testid="stTabs"] [role="tab"] p{font-size:.95rem}
 iframe{border:0}
-@media (max-width:560px){.hero{gap:8px}.hero p{font-size:.82rem}.live{padding:4px 10px;font-size:.75rem}
+@media (max-width:560px){.hero{gap:6px;margin:0 0 .4rem;flex-wrap:nowrap}.hero p{display:none}.h1x{display:none}.hero h1{font-size:1.3rem}.live{padding:3px 9px;font-size:.72rem;margin-right:38px}.kpis{display:none}.stamp{margin:.2rem 0 .3rem;font-size:.75rem}
  div[data-testid="stTabs"] [role="tab"]{padding:8px 10px} div[data-testid="stTabs"] [role="tab"] p{font-size:.9rem}
  [data-testid="stButtonGroup"] button{padding:4px 10px;min-height:2rem} [data-testid="stButtonGroup"] button p{font-size:.85rem}}
 </style>""", unsafe_allow_html=True)
@@ -122,8 +122,37 @@ async function callWS(msg){{
 const c=document.getElementById("c");c.setConfig({{}});
 function draw(){{c.hass={{states:DATA.states,callWS}};
   const root=c.shadowRoot, svg=root&&root.querySelector('svg[viewBox="0 0 1000 560"]');
-  if(svg&&innerWidth<720){{const s2=svg.cloneNode(true);svg.setAttribute("viewBox","8 14 660 512");s2.setAttribute("viewBox","684 14 312 502");
-    s2.style.marginTop="10px";svg.parentNode.appendChild(s2);}}}}
+  if(!svg||innerWidth>=720||!c._floor)return;
+  const cfg=c._cfg, fl=(cfg.floors||[]).map(f=>c._floor(f)), f1=v=>(v==null||isNaN(v))?"–":Number(v).toFixed(1).replace(".",",");
+  const hk=cfg.hk_pump?c._on(cfg.hk_pump):fl.some(f=>f.open>0), P=(cls,on)=>`pipe ${{cls}}${{on?" flow":""}}`;
+  // Etagen-Teil der Querformat-Grafik entfernen
+  svg.querySelectorAll("rect.box,path,text,g.room").forEach(el=>{{
+    const x=el.getAttribute("x"), d=el.getAttribute("d")||"";
+    if(el.matches("g.room")||x==="690"||x==="706"||x==="976"||/H690|M690|^M540 245 H650|^M630 /.test(d))el.remove();}});
+  const BX=[44,44,44], BW=554, BH=74, GAP=16, Y0=548, VR=630, RR=12, YR=526;
+  const n=fl.length, yb=k=>Y0+k*(BH+GAP), lastV=yb(n-1)+22, lastR=yb(n-1)+BH-20;
+  let g=`<path class="${{P("vl",hk)}}" d="M540 245 H${{VR}} V${{lastV}}"/>
+         <path class="${{P("rl",hk)}}" d="M${{RR}} ${{lastR}} V${{YR}} H612 V305 H540"/>`;
+  fl.forEach((f,k)=>{{const x=BX[k]??16, y=yb(k), on=hk&&f.open>0;
+    const BR=x+BW, dots=f.rooms.map((r,q)=>`<circle class="dot${{r.v?" open":""}}" cx="${{x+268+q*18}}" cy="${{y+53}}" r="5.5"/>`).join("");
+    g+=`<path class="${{P("vl",on)}}" d="M${{VR}} ${{y+22}} H${{BR}}"/><path class="${{P("rl",on)}}" d="M${{x}} ${{y+BH-20}} H${{RR}}"/>
+      <rect class="box${{on?" hot":""}}" x="${{x}}" y="${{y}}" width="${{BW}}" height="${{BH}}" rx="14"/>${{dots}}
+      <text class="h2" x="${{x+18}}" y="${{y+32}}" style="font-size:21px">${{f.name}}</text>
+      <text class="small" x="${{x+18}}" y="${{y+58}}" style="font-size:16px"><tspan class="${{f.open?"accent":""}}">${{f.open}} von ${{f.valves}}</tspan> Kreise offen</text>
+      <text x="${{BR-18}}" y="${{y+50}}" text-anchor="end" style="font-size:32px;font-weight:700">${{f1(f.avg)}}°</text>`;}});
+  g+=`<circle cx="${{VR}}" cy="${{lastV}}" r="0"/>`;
+  svg.insertAdjacentHTML("beforeend",g);
+  svg.setAttribute("viewBox",`0 14 652 ${{yb(n-1)+BH+8-14}}`);
+  const st=document.createElement("style");
+  st.textContent=`.rg{{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:2px 8px 10px}} .rh{{grid-column:1/-1;font-size:12px;font-weight:600;color:var(--secondary-text-color);margin-top:6px}}
+  .rc{{position:relative;border-radius:8px;padding:4px 6px;background:var(--secondary-background-color);font-size:11px;color:var(--secondary-text-color)}}
+  .rc i{{position:absolute;right:7px;top:7px;width:8px;height:8px;border-radius:50%;background:var(--divider-color)}} .rc i.o{{background:#ffb74d}}
+  .lg{{font-size:11px;color:var(--secondary-text-color);padding:0 10px 4px}} .lg i{{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 4px 0 10px;background:var(--divider-color)}} .lg i.o{{background:#ffb74d;margin-left:0}}
+  .rc b{{display:block;font-size:14px;color:var(--primary-text-color)}} .rc small{{font-weight:400;color:var(--secondary-text-color)}}`;
+  const box=document.createElement("div");
+  box.innerHTML=`<div class="lg"><i class="o"></i>Stellmotor auf<i></i>zu</div><div class="rg">${{fl.map(f=>`<div class="rh">${{f.name}}</div>`+f.rooms.map(r=>`<div class="rc"><i class="${{r.v?"o":""}}"></i>${{r.name}}<b>${{f1(r.ist)}}° <small>/ ${{f1(r.soll)}}</small></b></div>`).join("")).join("")}}</div>`;
+  root.appendChild(st);svg.parentNode.appendChild(box);
+}}
 draw();let lw=innerWidth;addEventListener("resize",()=>{{if((innerWidth<720)!==(lw<720)){{lw=innerWidth;draw();}}}});
 </script></body></html>"""
 
@@ -175,7 +204,7 @@ def ww_runs(hours=72):
 
 
 # ------------------------------------------------------------------ Kopf
-st.markdown('<div class="hero"><div><h1>Wärmepumpe · Live & Historie</h1>'
+st.markdown('<div class="hero"><div><h1>Wärmepumpe<span class="h1x"> · Live & Historie</span></h1>'
             '<p>Stiebel Eltron WPL 17 ACS classic · HSBC 200 VM3 (WPM 3) · Fußbodenheizung</p></div>'
             '<div class="live"><i></i>Live · nur lesend</div></div>', unsafe_allow_html=True)
 
@@ -195,9 +224,9 @@ def live_block():
         (fmt(n(C.WATER)) + " °C", "Warmwasser", "#22c55e"),
         (fmt(n("sensor.stiebel_eltron_isg_actual_temperature_fek")) + " °C", "FEK Flur EG", "#94a3b8"),
     ]
-    st.markdown('<div class="kpis">' + "".join(f'<div class="k" style="--c:{c}"><span>{esc(l)}</span><b>{esc(v)}</b></div>' for v, l, c in k) + "</div>", unsafe_allow_html=True)
     stamp = max((v.get("last_updated") or "" for v in s.values()), default="")
-    st.markdown('<div class="stamp">Stand ' + (pd.Timestamp(stamp).tz_convert(C.TZ).strftime("%d.%m.%Y, %H:%M:%S") if stamp else "–") + " · aktualisiert alle 30 s</div>", unsafe_allow_html=True)
+    st.markdown('<div class="kpis">' + "".join(f'<div class="k" style="--c:{c}"><span>{esc(l)}</span><b>{esc(v)}</b></div>' for v, l, c in k) + "</div>"
+                '<div class="stamp">Stand ' + (pd.Timestamp(stamp).tz_convert(C.TZ).strftime("%d.%m.%Y, %H:%M:%S") if stamp else "–") + " · aktualisiert alle 30 s</div>", unsafe_allow_html=True)
     st.iframe(card_html("wp-anlage-card", s, {}, ""), height="content")
 
 
