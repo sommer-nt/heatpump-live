@@ -44,7 +44,7 @@ def get_hourly(hours):
 
 
 @st.cache_data(ttl=300, show_spinner=False)
-def get_raw(hours):
+def get_raw(hours):  # noqa: D401
     return src().raw([C.COMPRESSOR, C.DHW_MODE, C.WATER], hours)
 
 
@@ -189,11 +189,13 @@ with tab_v:
     st.caption("Stundenmittel. Linke Achse °C, rechte Achse Leistung der Wärmepumpe (Shelly).")
 
 with tab_w:
-    runs = ww_runs()
+    win = st.segmented_control("Auswertungszeitraum", ["3 Tage", "7 Tage", "30 Tage", "90 Tage"], default="3 Tage", key="wwwin")
+    whours = {"3 Tage": 72, "7 Tage": 168, "30 Tage": 720, "90 Tage": 2160}.get(win or "3 Tage", 72)
+    runs = ww_runs(whours)
     if runs:
         fall = sum(1 for r in runs if r["d"] > 2)
         avg = sum(r["kh"] for r in runs) / len(runs)
-        st.markdown(f'<div class="find"><b>{fall} von {len(runs)} Heizläufen (letzte 3 Tage): Warmwasser fällt im Mittel um {fmt(avg)} K pro Stunde</b>'
+        st.markdown(f'<div class="find"><b>{fall} von {len(runs)} Heizläufen ({win or "3 Tage"}): Warmwasser fällt im Mittel um {fmt(avg)} K pro Stunde</b>'
                     '<p>Ohne Zapfung und ohne Warmwasserladung; im Stillstand bleibt die Temperatur nahezu stabil. Verdacht: Umschaltventil Heizen/Warmwasser im HSBC schließt im Heizbetrieb nicht dicht.</p></div>', unsafe_allow_html=True)
         df = pd.DataFrame([{
             "Heizlauf": r["t"].tz_convert(C.TZ).strftime("%d.%m. %H:%M") if r["t"].tzinfo else r["t"].strftime("%d.%m. %H:%M"),
@@ -202,8 +204,27 @@ with tab_w:
         st.dataframe(df, hide_index=True, width="stretch",
                      column_config={"K/h": st.column_config.ProgressColumn("K/h", min_value=0, max_value=max(10, df["K/h"].max()), format="%.1f")})
     else:
-        st.info("Noch keine auswertbaren Heizläufe in den letzten 3 Tagen.")
+        st.info("Keine auswertbaren Heizläufe im gewählten Zeitraum. Detaildaten liegen ab Start der Datenbank vor und wachsen täglich.")
     st.caption("Zum Vergleich: Typenschild HSBC 200 VM3 – Bereitschaftsverbrauch 1,3 kWh/24 h bei 65 °C, also weit unter 0,5 K/h.")
+
+    st.markdown("#### Langzeit: Warmwasser-Wärme pro Tag im Jahresverlauf")
+    dd = get_daily()
+    ww_id, hz_id = "sensor.stiebel_eltron_isg_produced_water_heating_total", "sensor.stiebel_eltron_isg_produced_heating_total"
+    x = dd[dd.entity.isin([ww_id, hz_id]) & (dd.change >= 0) & (dd.change < 150)].copy()
+    if not x.empty:
+        x["month"] = pd.to_datetime(x["date"]).dt.to_period("M").dt.to_timestamp()
+        m = x.groupby(["month", "entity"])["change"].mean().unstack().fillna(0)
+        f2 = go.Figure()
+        if hz_id in m:
+            f2.add_bar(x=m.index, y=m[hz_id], name="Heizung (kWh/Tag)", marker_color="rgba(255,112,67,.45)")
+        if ww_id in m:
+            f2.add_bar(x=m.index, y=m[ww_id], name="Warmwasser (kWh/Tag)", marker_color="#26c6da")
+        f2.update_layout(barmode="group", height=380, margin=dict(l=10, r=10, t=10, b=10), template="plotly_dark",
+                         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", legend=dict(orientation="h", y=-0.2),
+                         xaxis=dict(tickformat="%m/%y"), yaxis=dict(title="kWh pro Tag (Monatsmittel)"), hovermode="x unified")
+        st.plotly_chart(f2, width="stretch", config={"displaylogo": False})
+        st.caption("Warmwasser-Bedarf ist übers Jahr etwa gleich. Steigt die WW-Wärme nur in Monaten mit Heizbetrieb deutlich an, "
+                   "fließt Speicherwärme in den Heizkreis ab. ISG-Zähler (Wärme = Schätzung des WPM), Tage mit Zählersprüngen herausgefiltert.")
 
 with tab_s:
     st.iframe(card_html("wp-strom-card", get_states(), daily_payload(), ""), height=1000)
@@ -224,7 +245,7 @@ with tab_i:
 - Messung: Shelly Pro 3EM (Strom), ISG (Modbus), ESP-Fühler am FBH-Verteiler
 
 **Offene Punkte für den Kundendienst**
-- Umschaltventil Heizen/Warmwasser im HSBC: Warmwasser kühlt im Heizbetrieb ohne Entnahme stark ab (siehe Befund), seit Inbetriebnahme
+- Umschaltventil Heizen/Warmwasser im HSBC: Warmwasser kühlt im Heizbetrieb ohne Entnahme stark ab (siehe Befund); laut Langzeitdaten auffällig ab Frühjahr 2025, durchgehend seit Herbst 2025
 - Fehler 8265 war länger aktiv
 - Kombispeicher = AUS: für HSBC 200 VM3 korrekt?
 - Standby-Grundlast ca. 40–45 W laut Shelly
