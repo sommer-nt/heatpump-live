@@ -2,3 +2,4 @@
 influxdb/
 __pycache__/
 *.pyc
+ha-write-token.txt
