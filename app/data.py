@@ -44,7 +44,7 @@ class InfluxSource:
     def states(self) -> dict:
         flux = f'''
 from(bucket: "{self.b}")
-  |> range(start: -30d)
+  |> range(start: -1825d)
   |> filter(fn: (r) => r._measurement != "backfill_daily")
   |> filter(fn: (r) => contains(value: r.entity_id, set: {_flux_set(C.ALL_IDS)}))
   |> filter(fn: (r) => r._field == "value" or r._field == "state" or r._field == "current_temperature" or r._field == "temperature")
