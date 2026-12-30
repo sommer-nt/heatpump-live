@@ -5,6 +5,9 @@ Nur GET. Liest ausschließlich mit dem Lese-Token aus InfluxDB, kein Zugang zu H
 from __future__ import annotations
 
 import datetime as dt
+import json
+import logging
+import math
 import os
 import threading
 import time
@@ -20,6 +23,7 @@ from starlette.staticfiles import StaticFiles
 import config as C
 import data as D
 
+log = logging.getLogger("wplive")
 WEB = os.path.join(os.path.dirname(__file__), "web")
 SRC = D.source()
 _cache: dict = {}
@@ -40,8 +44,35 @@ def cached(key, ttl, fn):
         return val
 
 
+def _clean(o):
+    """NaN/Unendlich → null, Zeitstempel/NumPy → Python (JSON muss gültig bleiben)."""
+    if isinstance(o, dict):
+        return {str(k): _clean(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_clean(v) for v in o]
+    if isinstance(o, float):
+        return o if math.isfinite(o) else None
+    if hasattr(o, "item") and not isinstance(o, (str, bytes)):  # NumPy-Skalar
+        return _clean(o.item())
+    if isinstance(o, (pd.Timestamp, dt.datetime, dt.date)):
+        return o.isoformat()
+    return o
+
+
 def js(data, max_age=0):
-    return JSONResponse(data, headers={"Cache-Control": f"public, max-age={max_age}"})
+    body = json.dumps(_clean(data), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    return Response(body, media_type="application/json", headers={"Cache-Control": f"public, max-age={max_age}"})
+
+
+def guarded(fn):
+    """Fehler protokollieren und sauber als 503 melden statt abzubrechen."""
+    async def run(req):
+        try:
+            return await fn(req)
+        except Exception:
+            log.exception("Fehler in %s", req.url.path)
+            return Response('{"error":"unavailable"}', status_code=503, media_type="application/json")
+    return run
 
 
 # ---------------------------------------------------------------- Endpunkte
@@ -166,10 +197,10 @@ class Security:
 app = Starlette(
     routes=[
         Route("/", index),
-        Route("/api/states", states),
-        Route("/api/series", series),
-        Route("/api/daily", daily),
-        Route("/api/ww", ww),
+        Route("/api/states", guarded(states)),
+        Route("/api/series", guarded(series)),
+        Route("/api/daily", guarded(daily)),
+        Route("/api/ww", guarded(ww)),
         Route("/api/health", health),
         Mount("/static", StaticFiles(directory=WEB), name="static"),
     ],

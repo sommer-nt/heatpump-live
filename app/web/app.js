@@ -56,7 +56,7 @@
   /* ------------------------------------------------------------ Live */
   const flow = $("#flow");
   flow.setConfig({});
-  let lastOk = 0;
+  let lastOk = 0; const started = Date.now();
 
   async function poll() {
     try {
@@ -73,7 +73,8 @@
   function liveState() {
     const age = (Date.now() - lastOk) / 1000, el = $("#live");
     el.classList.toggle("stale", lastOk && age > 90 && age <= 300);
-    el.classList.toggle("off", !lastOk || age > 300);
+    el.classList.toggle("off", lastOk ? age > 300 : Date.now() - started > 20000);
+    el.title = lastOk ? "Letzte Daten vor " + Math.round(age) + " s" : "Keine Verbindung zur Messdatenbank";
   }
   setInterval(() => { if (!document.hidden) poll(); }, 30000);
   setInterval(liveState, 10000);
