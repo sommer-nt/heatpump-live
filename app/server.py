@@ -14,6 +14,7 @@ import time
 
 import pandas as pd
 from starlette.applications import Starlette
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware import Middleware
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.responses import FileResponse, JSONResponse, Response
@@ -30,14 +31,32 @@ _cache: dict = {}
 _lock = threading.Lock()
 
 
+_busy: set = set()
+
+
+def _refresh(key, fn):
+    try:
+        _cache[key] = (time.monotonic(), fn())
+    except Exception:
+        log.exception("Aktualisierung %s fehlgeschlagen", key)
+    finally:
+        _busy.discard(key)
+
+
 def cached(key, ttl, fn):
-    now = time.monotonic()
+    """Zwischenspeicher: abgelaufene Werte sofort liefern und im Hintergrund erneuern.
+    Nur beim allerersten Abruf wird auf die Datenbank gewartet."""
     hit = _cache.get(key)
-    if hit and now - hit[0] < ttl:
+    if hit:
+        if time.monotonic() - hit[0] >= ttl:
+            with _lock:
+                if key not in _busy:
+                    _busy.add(key)
+                    threading.Thread(target=_refresh, args=(key, fn), daemon=True).start()
         return hit[1]
     with _lock:
         hit = _cache.get(key)
-        if hit and now - hit[0] < ttl:
+        if hit:
             return hit[1]
         val = fn()
         _cache[key] = (time.monotonic(), val)
@@ -77,7 +96,7 @@ def guarded(fn):
 
 # ---------------------------------------------------------------- Endpunkte
 async def states(_):
-    return js(cached("states", 20, SRC.states), 10)
+    return js(await run_in_threadpool(cached, "states", 20, SRC.states), 10)
 
 
 RANGES = {"24h": ("h", 24), "7d": ("h", 168), "30d": ("h", 720), "90d": ("d", 90), "1y": ("d", 366), "all": ("d", 1825)}
@@ -100,7 +119,7 @@ async def series(req):
     if rng not in RANGES:
         return Response(status_code=400)
     ttl = 300 if RANGES[rng][0] == "h" else 1800
-    return js(cached("series:" + rng, ttl, lambda: _series(rng)), 60)
+    return js(await run_in_threadpool(cached, "series:" + rng, ttl, lambda: _series(rng)), 60)
 
 
 def _daily():
@@ -113,7 +132,7 @@ def _daily():
 
 
 async def daily(_):
-    return js(cached("daily", 900, _daily), 300)
+    return js(await run_in_threadpool(cached, "daily", 900, _daily), 300)
 
 
 def _ww(hours):
@@ -157,7 +176,7 @@ async def ww(req):
     d = req.query_params.get("days", "3")
     if d not in WW_DAYS:
         return Response(status_code=400)
-    return js(cached("ww:" + d, 300, lambda: _ww(WW_DAYS[d])), 60)
+    return js(await run_in_threadpool(cached, "ww:" + d, 300, lambda: _ww(WW_DAYS[d])), 60)
 
 
 async def health(_):
@@ -192,6 +211,17 @@ class Security:
                 msg["headers"] = list(msg.get("headers", [])) + SEC
             await send(msg)
         await self.app(scope, receive, wrapped)
+
+
+def _warm():
+    for key, fn in (("states", SRC.states), ("series:7d", lambda: _series("7d")), ("daily", _daily)):
+        try:
+            cached(key, 1e9, fn)
+        except Exception:
+            log.exception("Vorladen %s fehlgeschlagen", key)
+
+
+threading.Thread(target=_warm, daemon=True).start()
 
 
 app = Starlette(

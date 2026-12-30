@@ -4,6 +4,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
+import time
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -26,11 +27,16 @@ def _flux_set(ids):
     return "[" + ",".join('"%s"' % obj(i) for i in ids) + "]"
 
 
+def _ids(ids):
+    """Tag-Vergleich mit == / or: InfluxDB filtert das direkt im Index (contains() dagegen durchsucht alles)."""
+    return "(" + " or ".join('r.entity_id == "%s"' % obj(i) for i in ids) + ")"
+
+
 class InfluxSource:
     def __init__(self):
         from influxdb_client import InfluxDBClient
 
-        self.cli = InfluxDBClient(url=C.INFLUX_URL, token=C.INFLUX_TOKEN, org=C.INFLUX_ORG, timeout=20_000)
+        self.cli = InfluxDBClient(url=C.INFLUX_URL, token=C.INFLUX_TOKEN, org=C.INFLUX_ORG, timeout=60_000)
         self.q = self.cli.query_api()
         self.b = C.INFLUX_BUCKET
 
@@ -41,18 +47,33 @@ class InfluxSource:
         return res
 
     # ---- aktueller Zustand aller Entitäten ----
-    def states(self) -> dict:
-        flux = f'''
+    def _states_flux(self, ids, start):
+        return f'''
 from(bucket: "{self.b}")
-  |> range(start: -1825d)
+  |> range(start: {start})
+  |> filter(fn: (r) => {_ids(ids)} and (r._field == "value" or r._field == "state" or r._field == "current_temperature" or r._field == "temperature"))
   |> filter(fn: (r) => r._measurement != "backfill_daily")
-  |> filter(fn: (r) => contains(value: r.entity_id, set: {_flux_set(C.ALL_IDS)}))
-  |> filter(fn: (r) => r._field == "value" or r._field == "state" or r._field == "current_temperature" or r._field == "temperature")
   |> last()
   |> keep(columns: ["_time", "_value", "_field", "entity_id", "domain"])'''
-        df = self._df(flux)
+
+    def states(self) -> dict:
+        # 1) aktuelle Werte der letzten 6 h – schnell
+        out = self._states_from(self._df(self._states_flux(C.ALL_IDS, "-6h")))
+        # 2) Sensoren, die sich länger nicht geändert haben: einmal weit zurück suchen, 1 h zwischenspeichern
+        missing = [i for i in C.ALL_IDS if i not in out]
+        if missing:
+            now = time.monotonic()
+            fb = getattr(self, "_fb", None)
+            if not fb or now - fb[0] > 3600 or set(missing) - set(fb[1]):
+                fb = (now, self._states_from(self._df(self._states_flux(missing, "-1825d"))))
+                self._fb = fb
+            for k, v in fb[1].items():
+                out.setdefault(k, v)
+        return out
+
+    def _states_from(self, df) -> dict:
         out: dict = {}
-        if df.empty:
+        if df is None or df.empty:
             return out
         for _, r in df.iterrows():
             d = r.get("domain") or ""
@@ -90,8 +111,7 @@ from(bucket: "{self.b}")
         flux = f'''
 from(bucket: "{self.b}")
   |> range(start: -{hours}h)
-  |> filter(fn: (r) => r._measurement != "backfill_daily" and r._field == "value")
-  |> filter(fn: (r) => contains(value: r.entity_id, set: {_flux_set(ids)}))
+  |> filter(fn: (r) => {_ids(ids)} and r._field == "value" and r._measurement != "backfill_daily")
   |> group(columns: ["entity_id"])
   |> aggregateWindow(every: 1h, fn: mean, createEmpty: false)
   |> keep(columns: ["_time", "_value", "entity_id"])'''
@@ -108,8 +128,7 @@ import "timezone"
 option location = timezone.location(name: "{C.TZ}")
 from(bucket: "{self.b}")
   |> range(start: -{days}d)
-  |> filter(fn: (r) => r._measurement != "backfill_daily" and r._field == "value")
-  |> filter(fn: (r) => contains(value: r.entity_id, set: {_flux_set(ids)}))
+  |> filter(fn: (r) => {_ids(ids)} and r._field == "value" and r._measurement != "backfill_daily")
   |> group(columns: ["entity_id"])
   |> aggregateWindow(every: 1d, fn: mean, createEmpty: false, timeSrc: "_start")
   |> keep(columns: ["_time", "_value", "entity_id"])'''
@@ -124,8 +143,7 @@ from(bucket: "{self.b}")
         flux = f'''
 from(bucket: "{self.b}")
   |> range(start: -{hours}h)
-  |> filter(fn: (r) => r._measurement != "backfill_daily" and r._field == "value")
-  |> filter(fn: (r) => contains(value: r.entity_id, set: {_flux_set(ids)}))
+  |> filter(fn: (r) => {_ids(ids)} and r._field == "value" and r._measurement != "backfill_daily")
   |> keep(columns: ["_time", "_value", "entity_id"])
   |> sort(columns: ["_time"])'''
         df = self._df(flux)
@@ -146,8 +164,7 @@ import "timezone"
 option location = timezone.location(name: "{C.TZ}")
 from(bucket: "{self.b}")
   |> range(start: -400d)
-  |> filter(fn: (r) => r._measurement != "backfill_daily" and r._measurement != "backfill" and r._field == "value")
-  |> filter(fn: (r) => contains(value: r.entity_id, set: {_flux_set(C.DAILY_IDS)}))
+  |> filter(fn: (r) => {_ids(C.DAILY_IDS)} and r._field == "value" and r._measurement != "backfill_daily" and r._measurement != "backfill")
   |> group(columns: ["entity_id"])
   |> aggregateWindow(every: 1d, fn: max, createEmpty: false, timeSrc: "_start")
   |> difference(nonNegative: true)
